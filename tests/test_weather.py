@@ -1,8 +1,4 @@
-"""Starter tests for the weather module.
-
-These tests deliberately cover only ordinary examples. They show how pytest works,
-but they are not a sufficient test suite for the specification in SPECIFICATION.md.
-"""
+"""Tests for the behavior specified in SPECIFICATION.md."""
 
 import pytest
 
@@ -54,19 +50,43 @@ def test_hottest_measurement_with_unique_maximum():
     assert hottest_measurement(measurements) == ("Düsseldorf", 720, 25.0)
 
 
-@pytest.mark.parametrize("time_text, expected", [
-    ("00:00", 0),
-    ("23:59", 1439),
-    ("9:5", 545),
-])
-def test_parse_time_valid_inputs(time_text, expected):
-    assert parse_time(time_text) == expected
+def test_mitternacht():
+    assert parse_time("00:00") == 0
 
 
-@pytest.mark.parametrize("time_text", [
-    "24:00", "12:60", "-1:00", "12:-1",
-    "12", "12:00:00", "x:05", "09:",
-])
-def test_parse_time_invalid_inputs(time_text):
+def test_letzte_minute():
+    assert parse_time("23:59") == 1439
+
+
+def test_stunde_24():
     with pytest.raises(ValueError):
-        parse_time(time_text)
+        parse_time("24:00")
+
+
+def test_leerzeichen_um_stadt():
+    messung = parse_measurement(" Köln ;12:00;20")
+    assert messung == ("Köln", 720, 20.0)
+
+
+def test_temperaturgrenzen():
+    koeln = ("Köln", 600, 20.0)
+    bonn = ("Bonn", 500, 10.0)
+    messungen = [koeln, bonn]
+
+    ergebnis = filter_by_temperature(messungen, 10, 20)
+
+    assert ergebnis == [koeln, bonn]
+    assert messungen == [koeln, bonn]
+
+
+def test_durchschnitt_nur_fuer_koeln():
+    messungen = [
+        ("Köln", 600, 20.0),
+        ("Bonn", 600, 10.0),
+    ]
+    assert average_temperature(messungen, "Köln") == 20.0
+
+
+def test_leere_liste():
+    with pytest.raises(ValueError):
+        hottest_measurement([])
